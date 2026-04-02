@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alam Mobile | Slip</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="aman.png">
+
+<script>
+  // Service Worker Register karna offline support ke liye
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log("PWA Active"))
+      .catch(err => console.log("PWA Error", err));
+  }
+</script>
+
+    <style>
+        * { box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background: #f0f0f0; margin: 0; padding: 5px; display: flex; flex-direction: column; align-items: center; }
+
+        /* Chota Width Jo Mobile Screen Par Fit Aaye */
+        #bill-container { 
+            width: 100%; 
+            max-width: 480px; /* Side se chota kiya gaya hai */
+            background: #fff; 
+            padding: 10px; 
+            border: 1px solid #000;
+        }
+
+        .header { text-align: center; border-bottom: 2px solid #000; margin-bottom: 10px; padding-bottom: 5px; }
+        .header h1 { margin: 0; font-size: 20px; color: #000; }
+        .header p { margin: 2px; font-size: 9px; font-weight: bold; }
+
+        .meta { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 8px; }
+        .meta input { border: none; border-bottom: 1px solid #ccc; outline: none; font-size: 10px; width: 80px; }
+
+        /* 10 Columns Table - Compact Mode */
+        .table-box { width: 100%; overflow-x: hidden; } /* Scroll hata diya, fit kiya */
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { border: 0.5px solid #000; padding: 3px 1px; font-size: 7.5px; text-align: center; overflow: hidden; }
+        th { background: #eee; font-weight: bold; }
+
+        input.cell { width: 100%; border: none; background: transparent; text-align: center; font-size: 8px; outline: none; padding: 0; }
+
+        .total-sec { margin-top: 10px; text-align: right; border-top: 1px dashed #000; padding-top: 5px; }
+        .total-sec h2 { margin: 0; font-size: 14px; }
+
+        .footer { margin-top: 10px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 8px; }
+        .sig { border-top: 1px solid #000; width: 60px; text-align: center; font-weight: bold; margin-top: 10px; }
+
+        .btns { margin-top: 15px; display: flex; gap: 5px; width: 100%; max-width: 480px; }
+        button { flex: 1; padding: 10px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; }
+        .add { background: #ddd; }
+        .pdf { background: #000; color: #fff; }
+    </style>
+</head>
+<body>
+
+<div id="bill-container">
+    <div class="header">
+        <p style="font-size: 8px; margin: 0; text-align: left;">Prop: Md Firoz Shekh</p>
+        <h1>M/S MOB. REPAIRING AND CSC CENTER</h1>
+        <p>Menu mod Karbala,Rajmahal, Sahibganj, Jharkhand 816108</p>
+        <p>Mob: 7368914099</p>
+    </div>
+
+    <div class="meta">
+        <span>Name: <input type="text" id="cn" style="width:140px;"></span>
+        <span>Date: <input type="text" id="cd"></span>
+    </div>
+
+    <div class="table-box">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:6%">SN</th>
+                    <th style="width:22%">Item</th>
+                    <th style="width:12%">Mod</th>
+                    <th style="width:12%">IMEI</th>
+                    <th style="width:7%">Qty</th>
+                    <th style="width:9%">Rate</th>
+                    <th style="width:7%">GST</th>
+                    <th style="width:7%">Dis</th>
+                    <th style="width:7%">Tax</th>
+                    <th style="width:11%">Amt</th>
+                </tr>
+            </thead>
+            <tbody id="bBody">
+                </tbody>
+        </table>
+    </div>
+
+    <div class="total-sec">
+        <h2>Total Payable: ₹<span id="gt">0</span></h2>
+    </div>
+
+    <div class="footer">
+        <div>* Expert Mobile Repairing<br>* No Warranty on Display</div>
+        <div class="sig">Signature</div>
+    </div>
+</div>
+
+<div class="btns">
+    <button class="add" onclick="addRow()">+ Row</button>
+    <button class="pdf" onclick="save()">Download PDF</button>
+</div>
+
+<script>
+    document.getElementById('cd').value = new Date().toLocaleDateString('en-GB');
+
+    function addRow() {
+        const tb = document.getElementById('bBody');
+        const i = tb.rows.length + 1;
+        if(i > 12) return; // Limit rows for chota bill
+        const r = `<tr>
+            <td>${i}</td>
+            <td><input type="text" class="cell"></td>
+            <td><input type="text" class="cell"></td>
+            <td><input type="text" class="cell"></td>
+            <td><input type="number" class="cell q" value="1" oninput="cl()"></td>
+            <td><input type="number" class="cell r" value="0" oninput="cl()"></td>
+            <td><input type="text" class="cell" value="0"></td>
+            <td><input type="text" class="cell" value="0"></td>
+            <td><input type="text" class="cell" value="0"></td>
+            <td style="font-weight:bold;">₹<span class="ra">0</span></td>
+        </tr>`;
+        tb.insertAdjacentHTML('beforeend', r);
+    }
+
+    // Pehle se 5 rows add kar do
+    for(let k=0; k<5; k++) addRow();
+
+    function cl() {
+        let t = 0;
+        document.querySelectorAll('#bBody tr').forEach(tr => {
+            const q = tr.querySelector('.q').value || 0;
+            const rt = tr.querySelector('.r').value || 0;
+            const a = q * rt;
+            tr.querySelector('.ra').innerText = a;
+            t += a;
+        });
+        document.getElementById('gt').innerText = t;
+    }
+
+    function save() {
+        const el = document.getElementById('bill-container');
+        const n = document.getElementById('cn').value || "Bill";
+        const opt = {
+            margin: 0.2,
+            filename: `Alam_${n}.pdf`,
+            image: { type: 'jpeg', quality: 1 },
+            html2canvas: { scale: 4 },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(el).save();
+    }
+</script>
+
+</body>
+</html>
